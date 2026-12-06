@@ -482,6 +482,16 @@ describe ('ansicolor', () => {
         assert.equal (ansi.isEscaped(42),              false);
     })
 
+    it ('ESM build exports every public method', () => {
+        const esmNames = JSON.parse (require ('child_process').execFileSync (process.execPath, [
+            '--input-type=module', '-e',
+            "import * as m from './build/ansicolor.mjs'; console.log (JSON.stringify (Object.keys (m)))"
+        ], { cwd: __dirname }))
+        const reserved = [...Object.getOwnPropertyNames (Object), 'default', 'nice'] // .nice has side effects, see #19
+        const cjsNames = Object.getOwnPropertyNames (require ('./build/ansicolor')).filter (k => !reserved.includes (k))
+        assert.deepEqual (cjsNames.filter (k => !esmNames.includes (k)), [])
+    })
+
     it ('accepting non ansii colors works', () => {
         assert.doesNotThrow (() => ansi.parse('\u001b[253mtest\u001b[39m'));
     })
